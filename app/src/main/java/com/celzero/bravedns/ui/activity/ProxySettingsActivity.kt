@@ -671,18 +671,19 @@ class ProxySettingsActivity : BaseActivity(R.layout.fragment_proxy_configure) {
             // only update below ui if its custom http proxy
             if (!m.isCustomHttp()) return@io
 
+            val desc = httpProxyDesc(endpoint.proxyIP, endpoint.proxyAppName)
             uiCtx {
                 b.settingsActivityHttpProxyContainer.visibility = View.VISIBLE
                 if (b.settingsActivityHttpProxySwitch.isChecked) {
-                    b.settingsActivityHttpProxyDesc.text =
-                        httpProxyDesc(endpoint.proxyIP, endpoint.proxyAppName)
+                    b.settingsActivityHttpProxyDesc.text = desc
                 }
             }
         }
     }
 
     // same "host, app name" summary the socks5 row shows; just the host when no app is set
-    private fun httpProxyDesc(host: String, pkgOrName: String?): String {
+    private suspend fun httpProxyDesc(hostOrNull: String?, pkgOrName: String?): String {
+        val host = hostOrNull.orEmpty()
         if (pkgOrName.isNullOrBlank() || pkgOrName == getString(R.string.settings_app_list_default_app)) {
             return getString(R.string.settings_http_proxy_desc, host)
         }
@@ -1346,9 +1347,14 @@ class ProxySettingsActivity : BaseActivity(R.layout.fragment_proxy_configure) {
                     getString(R.string.settings_http_proxy_toast_success),
                     Toast.LENGTH_SHORT,
                 )
-                if (b.settingsActivityHttpProxySwitch.isChecked) {
-                    b.settingsActivityHttpProxyDesc.text =
-                        httpProxyDesc(host, appNameSpinner.selectedItem?.toString())
+                val selectedApp = appNameSpinner.selectedItem?.toString()
+                io {
+                    val desc = httpProxyDesc(host, selectedApp)
+                    uiCtx {
+                        if (b.settingsActivityHttpProxySwitch.isChecked) {
+                            b.settingsActivityHttpProxyDesc.text = desc
+                        }
+                    }
                 }
                 logEvent(
                     "Custom HTTP Proxy set",
