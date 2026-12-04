@@ -151,6 +151,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.debounce
@@ -942,6 +943,23 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
             .build()
     }
 
+    // the bare startup notification only says "Rethink"; if building the full one fails (Koin /
+    // config not ready yet right after a start) it used to stay that way until some later change,
+    // so retry a few times instead of giving up after the first failure
+    private fun refreshNotification(why: String, attempt: Int = 0) {
+        try {
+            notificationManager.notifySafely(SERVICE_ID, updateNotificationBuilder())
+        } catch (e: Exception) {
+            Logger.e(LOG_TAG_VPN, "err updating fg notification ($why, #$attempt): ${e.message}", e)
+            if (attempt < 4) {
+                vpnScope.launch {
+                    delay(2_000L * (attempt + 1))
+                    refreshNotification(why, attempt + 1)
+                }
+            }
+        }
+    }
+
     private fun updateNotificationBuilder(): Notification {
         val pendingIntent =
             Utilities.getActivityPendingIntent(
@@ -1265,11 +1283,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
         }
 
         // swap in the rich notification; the foreground contract is already satisfied
-        try {
-            notificationManager.notifySafely(SERVICE_ID, updateNotificationBuilder())
-        } catch (e: Exception) {
-            Logger.e(LOG_TAG_VPN, "err updating fg notification: ${e.message}", e)
-        }
+        refreshNotification("startFg")
 
         ui {
             // this should always be set before ConnectionMonitor is init-d

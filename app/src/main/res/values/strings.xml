@@ -697,6 +697,7 @@
     <string name="settings_gologger_dialog_option_7" translatable="false">None</string>
 
     <string name="settings_http_proxy_desc" translatable="true">Forwarding to %1$s</string>
+    <string name="settings_http_proxy_desc_app" translatable="true">Forwarding to %1$s, %2$s</string>
     <string name="settings_http_proxy_dialog_title" translatable="true">Custom Server URL</string>
     <string name="settings_http_proxy_error_text1" translatable="true">Port range should be from 1024–65535</string>
     <string name="settings_http_proxy_error_text2" translatable="true">Invalid port</string>

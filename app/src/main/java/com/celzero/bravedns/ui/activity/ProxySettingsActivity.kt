@@ -675,10 +675,20 @@ class ProxySettingsActivity : BaseActivity(R.layout.fragment_proxy_configure) {
                 b.settingsActivityHttpProxyContainer.visibility = View.VISIBLE
                 if (b.settingsActivityHttpProxySwitch.isChecked) {
                     b.settingsActivityHttpProxyDesc.text =
-                        getString(R.string.settings_http_proxy_desc, endpoint.proxyIP)
+                        httpProxyDesc(endpoint.proxyIP, endpoint.proxyAppName)
                 }
             }
         }
+    }
+
+    // same "host, app name" summary the socks5 row shows; just the host when no app is set
+    private fun httpProxyDesc(host: String, pkgOrName: String?): String {
+        if (pkgOrName.isNullOrBlank() || pkgOrName == getString(R.string.settings_app_list_default_app)) {
+            return getString(R.string.settings_http_proxy_desc, host)
+        }
+        // the db stores the package name, the dialog hands us the display name
+        val name = FirewallManager.getAppInfoByPackage(pkgOrName)?.appName ?: pkgOrName
+        return getString(R.string.settings_http_proxy_desc_app, host, name)
     }
 
     /**
@@ -1338,7 +1348,7 @@ class ProxySettingsActivity : BaseActivity(R.layout.fragment_proxy_configure) {
                 )
                 if (b.settingsActivityHttpProxySwitch.isChecked) {
                     b.settingsActivityHttpProxyDesc.text =
-                        getString(R.string.settings_http_proxy_desc, host)
+                        httpProxyDesc(host, appNameSpinner.selectedItem?.toString())
                 }
                 logEvent(
                     "Custom HTTP Proxy set",
